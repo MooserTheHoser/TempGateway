@@ -1,0 +1,85 @@
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+#define ONE_WIRE_BUS 4
+
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature sensors(&oneWire);
+
+void printAddressAsCode(DeviceAddress addr)
+{
+  Serial.print("{");
+
+  for (int i = 0; i < 8; i++)
+  {
+    Serial.print("0x");
+
+    if (addr[i] < 16)
+      Serial.print("0");
+
+    Serial.print(addr[i], HEX);
+
+    if (i < 7)
+      Serial.print(",");
+  }
+
+  Serial.print("}");
+}
+
+void setup()
+{
+  Serial.begin(115200);
+  delay(1000);
+
+  sensors.begin();
+
+  Serial.println();
+  Serial.println("==============================================");
+  Serial.println("DS18B20 Copy/Paste Address Generator");
+  Serial.println("==============================================");
+}
+
+void loop()
+{
+  sensors.begin();
+  sensors.requestTemperatures();
+
+  int count = sensors.getDeviceCount();
+
+  Serial.println();
+  Serial.println("==============================================");
+  Serial.print("Found ");
+  Serial.print(count);
+  Serial.println(" sensors");
+  Serial.println();
+  Serial.println("// Copy into DeviceAddress bunkerSensors[]");
+  Serial.println();
+
+  DeviceAddress addr;
+
+  for (int i = 0; i < count; i++)
+  {
+    if (sensors.getAddress(addr, i))
+    {
+      printAddressAsCode(addr);
+
+      if (i != count - 1)
+        Serial.print(",");
+
+      Serial.print("   // Sensor ");
+      Serial.print(i + 1);
+
+      Serial.print(" | ");
+
+      float temp = sensors.getTempC(addr);
+
+      Serial.print(temp, 2);
+      Serial.println(" C");
+    }
+  }
+
+  Serial.println();
+  Serial.println("==============================================");
+
+  delay(5000);
+}
